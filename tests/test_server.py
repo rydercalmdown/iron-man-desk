@@ -45,9 +45,14 @@ class APITests(unittest.TestCase):
         config['corners'][0] = [.15,.12]
         with self.put(config) as r:
             self.assertEqual(r.status, 200)
-        # Reload persisted state with a second server instance, without writing it again.
-        second = DeskServer(('127.0.0.1', 0), self.directory.name)
-        second.server_close()
+        # Restart the backend and verify the persisted configuration is reloaded.
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join()
+        self.server = DeskServer(('127.0.0.1', 0), self.directory.name)
+        self.thread = threading.Thread(target=self.server.serve_forever)
+        self.thread.start()
+        self.url = f'http://127.0.0.1:{self.server.server_port}'
         for path in ('/', '/settings', '/settings.js', '/geometry.js', '/api/status'):
             with urllib.request.urlopen(self.url+path) as r:
                 self.assertEqual(r.status, 200)

@@ -2,10 +2,10 @@ import {valid} from './geometry.js';
 const svg=document.querySelector('#editor'),message=document.querySelector('#message'),align=document.querySelector('#align');
 const ns='http://www.w3.org/2000/svg';let config,drag,saving=false,dirty=false,timer;
 function render(){
-  document.querySelector('#quad').setAttribute('points',config.corners.map(p=>p.map(n=>n*1000).join(',')).join(' '));
+  document.querySelector('#quad').setAttribute('points',config.corners.map(p=>p.map((n,j)=>n*(j?562.5:1000)).join(',')).join(' '));
   align.checked=config.align;
-  document.querySelectorAll('.handle').forEach((el,i)=>{el.setAttribute('cx',config.corners[i][0]*1000);el.setAttribute('cy',config.corners[i][1]*1000);});
-  document.querySelectorAll('.edge').forEach((el,i)=>{const a=config.corners[i],b=config.corners[(i+1)%4];['x1','y1','x2','y2'].forEach((key,j)=>el.setAttribute(key,[...a,...b][j]*1000));});
+  document.querySelectorAll('.handle').forEach((el,i)=>{el.setAttribute('cx',config.corners[i][0]*1000);el.setAttribute('cy',config.corners[i][1]*562.5);});
+  document.querySelectorAll('.edge').forEach((el,i)=>{const a=config.corners[i],b=config.corners[(i+1)%4];['x1','y1','x2','y2'].forEach((key,j)=>el.setAttribute(key,[...a,...b][j]*(j%2?562.5:1000)));});
 }
 function changed(){message.textContent="Saving…";dirty=true;clearTimeout(timer);timer=setTimeout(save,60);}
 async function save(){
@@ -24,7 +24,7 @@ async function init(){try{
   const r=await fetch('/api/config');if(!r.ok)throw Error();config=await r.json();
   for(let i=0;i<4;i++){
     const edge=document.createElementNS(ns,'line');edge.classList.add('edge');edge.addEventListener('pointerdown',e=>start(e,[i,(i+1)%4]));document.querySelector('#edges').append(edge);
-    const handle=document.createElementNS(ns,'circle');handle.classList.add('handle');handle.setAttribute('r',10);handle.setAttribute('tabindex','0');handle.setAttribute('role','button');handle.setAttribute('aria-label',`Corner ${i+1}`);handle.addEventListener('pointerdown',e=>start(e,[i]));
+    const handle=document.createElementNS(ns,'circle');handle.classList.add('handle');handle.setAttribute('r',7);handle.setAttribute('tabindex','0');handle.setAttribute('role','button');handle.setAttribute('aria-label',`Corner ${i+1}`);handle.addEventListener('pointerdown',e=>start(e,[i]));
     handle.addEventListener('keydown',e=>{const delta={ArrowLeft:[-.002,0],ArrowRight:[.002,0],ArrowUp:[0,-.002],ArrowDown:[0,.002]}[e.key];if(!delta)return;e.preventDefault();const next=structuredClone(config.corners);next[i]=next[i].map((v,j)=>v+delta[j]);if(valid(next)){config.corners=next;render();changed();}});
     document.querySelector('#handles').append(handle);
   }

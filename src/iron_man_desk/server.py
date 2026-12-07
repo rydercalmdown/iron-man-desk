@@ -23,6 +23,11 @@ class DeskServer(ThreadingHTTPServer):
 
 
 class Handler(SimpleHTTPRequestHandler):
+    def log_request(self, code="-", size="-"):
+        # Projector polling should not fill the Pi's journal.
+        if isinstance(code, int) and code >= 400:
+            super().log_request(code, size)
+
     def end_headers(self):
         self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -65,17 +70,17 @@ class Handler(SimpleHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
             if not 0 < length <= 16384:
                 raise ValueError("invalid body size")
-            layout = validate_config(json.loads(self.rfile.read(length)))
+            config = validate_config(json.loads(self.rfile.read(length)))
         except (ValueError, UnicodeError) as exc:
             return self.json_response(400, {"error": str(exc)})
         try:
             with self.server.state_lock:
                 target = self.server.state_dir / "config.json"
                 pending = target.with_suffix(".tmp")
-                pending.write_text(json.dumps(layout))
+                pending.write_text(json.dumps(config))
                 pending.replace(target)
         except OSError:
-            return self.json_response(500, {"error": "could not save layout"})
+            return self.json_response(500, {"error": "could not save settings"})
         self.json_response(200, {"saved": True})
 
 
