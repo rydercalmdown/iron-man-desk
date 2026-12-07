@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "iron-man-desk"
+version = "0.1.0"
+description = "A local-first projected workspace for a Raspberry Pi, projector, and camera"
+requires-python = ">=3.11"
+license = "MIT"
+
+[project.scripts]
+iron-man-desk = "iron_man_desk.server:main"
+
+[tool.setuptools.package-data]
+iron_man_desk = ["web/*"]
